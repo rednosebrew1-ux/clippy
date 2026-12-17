@@ -352,6 +352,7 @@ function messageRecordFromMessage(message: Message): MessageRecord {
   return {
     id: message.id,
     content: message.content,
+    images: message.images,
     sender: message.sender,
     createdAt: message.createdAt,
   };
@@ -366,8 +367,12 @@ function getPreviewFromMessages(messages: Message[]): string {
     return "Welcome to Clippy!";
   }
 
+  if (!messages[0].content && messages[0].images?.length) {
+    return "[Image]";
+  }
+
   // Remove newlines and limit to 100 characters
-  return messages[0].content.replace(/\n/g, " ").substring(0, 100);
+  return (messages[0].content || "").replace(/\n/g, " ").substring(0, 100);
 }
 
 function messagesToInitialPrompts(messages: Message[]): LanguageModelPrompt[] {

@@ -4,7 +4,10 @@ import { Message } from "./Message";
 import { ChatInput } from "./ChatInput";
 import { ANIMATION_KEYS_BRACKETS } from "../clippy-animation-helpers";
 import { useChat } from "../contexts/ChatContext";
-import { electronAi } from "../clippyApi";
+import { clippyApi, electronAi } from "../clippyApi";
+import { useSharedState } from "../contexts/SharedStateContext";
+import { streamVision } from "../helpers/vision-stream";
+import type { VisionMessage } from "../../types/interfaces";
 
 export type ChatProps = {
   style?: React.CSSProperties;
@@ -13,6 +16,7 @@ export type ChatProps = {
 export function Chat({ style }: ChatProps) {
   const { setAnimationKey, setStatus, status, messages, addMessage } =
     useChat();
+  const { settings } = useSharedState();
   const [streamingMessageContent, setStreamingMessageContent] =
     useState<string>("");
   const [lastRequestUUID, setLastRequestUUID] = useState<string>(
@@ -21,9 +25,10 @@ export function Chat({ style }: ChatProps) {
 
   const handleAbortMessage = () => {
     electronAi.abortRequest(lastRequestUUID);
+    void clippyApi.visionAbort(lastRequestUUID);
   };
 
-  const handleSendMessage = async (message: string) => {
+  const handleSendMessage = async (message: string, images: string[] = []) => {
     if (status !== "idle") {
       return;
     }
@@ -31,9 +36,15 @@ export function Chat({ style }: ChatProps) {
     const userMessage: Message = {
       id: crypto.randomUUID(),
       content: message,
+      images: images.length > 0 ? images : undefined,
       sender: "user",
       createdAt: Date.now(),
     };
+
+    // The local text models can't see images. Once an image is in the chat,
+    // the rest of that chat goes to the vision server so it keeps the context.
+    const useVision =
+      images.length > 0 || messages.some((m) => m.images?.length);
 
     await addMessage(userMessage);
     setStreamingMessageContent("");
@@ -43,9 +54,15 @@ export function Chat({ style }: ChatProps) {
       const requestUUID = crypto.randomUUID();
       setLastRequestUUID(requestUUID);
 
-      const response = await window.electronAi.promptStreaming(message, {
-        requestUUID,
-      });
+      const response = useVision
+        ? streamVision(
+            requestUUID,
+            buildVisionMessages(
+              [...messages, userMessage],
+              settings.systemPrompt,
+            ),
+          )
+        : await window.electronAi.promptStreaming(message, { requestUUID });
 
       let fullContent = "";
       let filteredContent = "";
@@ -87,6 +104,17 @@ export function Chat({ style }: ChatProps) {
       addMessage(assistantMessage);
     } catch (error) {
       console.error(error);
+
+      if (useVision) {
+        addMessage({
+          id: crypto.randomUUID(),
+          content: `Sorry, I couldn't look at that image. ${
+            error instanceof Error ? error.message : String(error)
+          }`,
+          sender: "clippy",
+          createdAt: Date.now(),
+        });
+      }
     } finally {
       setStreamingMessageContent("");
       setStatus("idle");
@@ -113,6 +141,52 @@ export function Chat({ style }: ChatProps) {
   );
 }
 
+const DEFAULT_IMAGE_QUESTION = "What's in this image?";
+
+/**
+ * Build the conversation for the vision server. Only the most recent message
+ * with images keeps its pictures; older ones are reduced to their text to keep
+ * requests small.
+ */
+function buildVisionMessages(
+  messages: Message[],
+  systemPrompt = "",
+): VisionMessage[] {
+  const lastImageIndex = messages.reduce(
+    (found, m, index) => (m.images?.length ? index : found),
+    -1,
+  );
+
+  const result: VisionMessage[] = [];
+
+  if (systemPrompt) {
+    result.push({
+      role: "system",
+      text: systemPrompt.replace(
+        "[LIST OF ANIMATIONS]",
+        ANIMATION_KEYS_BRACKETS.join(", "),
+      ),
+    });
+  }
+
+  messages.forEach((m, index) => {
+    const hasImages = index === lastImageIndex;
+
+    // Skip welcome/error messages that only carry React children
+    if (!m.content && !hasImages) {
+      return;
+    }
+
+    result.push({
+      role: m.sender === "clippy" ? "assistant" : "user",
+      text: m.content || (hasImages ? DEFAULT_IMAGE_QUESTION : ""),
+      images: hasImages ? m.images : undefined,
+    });
+  });
+
+  return result;
+}
+
 /**
  * Filter the message content to get the text and animation key
  *
@@ -135,7 +209,7 @@ function filterMessageContent(content: string): {
     for (const key of ANIMATION_KEYS_BRACKETS) {
       if (content.startsWith(key)) {
         animationKey = key.slice(1, -1);
-        text = content.slice(key.length).trim();
+        text = content.slice(key.length).trimStart();
         break;
       }
     }

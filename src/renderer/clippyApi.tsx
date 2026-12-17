@@ -5,6 +5,8 @@ import {
   ChatWithMessages,
   ClippyDebugInfo,
   Versions,
+  VisionEvent,
+  VisionMessage,
 } from "../types/interfaces";
 import { DebugState } from "../debugState";
 
@@ -52,6 +54,14 @@ export type ClippyApi = {
   deleteAllChats: () => Promise<void>;
   onNewChat: (callback: () => void) => void;
   offNewChat: () => void;
+  // Vision
+  visionPrompt: (
+    requestUUID: string,
+    messages: VisionMessage[],
+  ) => Promise<void>;
+  visionAbort: (requestUUID: string) => Promise<void>;
+  onVisionEvent: (callback: (event: VisionEvent) => void) => void;
+  offVisionEvent: () => void;
   // Clipboard
   clipboardWrite: (data: Data) => Promise<void>;
 };

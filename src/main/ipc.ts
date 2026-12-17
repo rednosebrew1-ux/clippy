@@ -14,6 +14,8 @@ import { checkForUpdates } from "./update";
 import { getVersions } from "./helpers/getVersions";
 import { getClippyDebugInfo } from "./debug-clippy";
 import { getDebugManager } from "./debug";
+import { abortVisionRequest, promptVisionServer } from "./vision";
+import { VisionMessage } from "../types/interfaces";
 
 export function setupIpcListeners() {
   // Window
@@ -94,6 +96,18 @@ export function setupIpcListeners() {
   );
   ipcMain.handle(IpcMessages.CHAT_DELETE_ALL_CHATS, () =>
     getChatManager().deleteAllChats(),
+  );
+
+  // Vision
+  ipcMain.handle(
+    IpcMessages.VISION_PROMPT,
+    (event, requestUUID: string, messages: VisionMessage[]) => {
+      // Not awaited: results are streamed back as VISION_EVENT messages
+      void promptVisionServer(event.sender, requestUUID, messages);
+    },
+  );
+  ipcMain.handle(IpcMessages.VISION_ABORT, (_, requestUUID: string) =>
+    abortVisionRequest(requestUUID),
   );
 
   // Clipboard

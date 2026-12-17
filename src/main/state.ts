@@ -3,7 +3,12 @@ import Store from "electron-store";
 import { getChatWindow, getMainWindow, setFont, setFontSize } from "./windows";
 import { IpcMessages } from "../ipc-messages";
 import { getModelManager, getModelPath, isModelOnDisk } from "./models";
-import { EMPTY_SHARED_STATE, SettingsState, SharedState } from "../sharedState";
+import {
+  DEFAULT_SETTINGS,
+  EMPTY_SHARED_STATE,
+  SettingsState,
+  SharedState,
+} from "../sharedState";
 import { BUILT_IN_MODELS } from "../models";
 import { getLogger } from "./logger";
 import { setupAppMenu } from "./menu";
@@ -50,6 +55,14 @@ export class StateManager {
 
     if (settings.temperature === undefined) {
       settings.temperature = 0.7;
+    }
+
+    if (!settings.visionServerUrl) {
+      settings.visionServerUrl = DEFAULT_SETTINGS.visionServerUrl;
+    }
+
+    if (!settings.visionModel) {
+      settings.visionModel = DEFAULT_SETTINGS.visionModel;
     }
 
     this.store.set("settings", settings);

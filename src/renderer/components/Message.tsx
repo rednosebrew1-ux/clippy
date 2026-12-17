@@ -23,6 +23,13 @@ export function Message({ message }: { message: Message }) {
         style={{ width: "24px", height: "24px", marginRight: "8px" }}
       />
       <div className="message-content">
+        {message.images && message.images.length > 0 && (
+          <div className="message-images">
+            {message.images.map((src, index) => (
+              <img key={index} src={src} alt={`Attachment ${index + 1}`} />
+            ))}
+          </div>
+        )}
         {message.children ? (
           message.children
         ) : (

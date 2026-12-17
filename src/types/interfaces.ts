@@ -1,6 +1,8 @@
 export interface MessageRecord {
   id: string;
   content?: string;
+  /** Attached images as data URLs (user messages only). */
+  images?: string[];
   sender: "user" | "clippy";
   createdAt: number;
 }
@@ -39,3 +41,16 @@ export interface ClippyDebugInfo {
   checks: Record<string, boolean | string>;
   gpu: unknown;
 }
+
+/** A message sent to the vision server (OpenAI-compatible chat format). */
+export interface VisionMessage {
+  role: "system" | "user" | "assistant";
+  text: string;
+  /** Data URLs. Only user messages carry images. */
+  images?: string[];
+}
+
+export type VisionEvent =
+  | { requestUUID: string; type: "chunk"; chunk: string }
+  | { requestUUID: string; type: "done" }
+  | { requestUUID: string; type: "error"; error: string };

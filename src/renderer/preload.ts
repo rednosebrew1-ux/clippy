@@ -6,7 +6,11 @@ import { IpcMessages } from "../ipc-messages";
 import type { SharedState } from "../sharedState";
 
 import type { ClippyApi } from "./clippyApi";
-import { ChatWithMessages } from "../types/interfaces";
+import {
+  ChatWithMessages,
+  VisionEvent,
+  VisionMessage,
+} from "../types/interfaces";
 import { DebugState } from "../debugState";
 import { BubbleView } from "./contexts/BubbleViewContext";
 
@@ -95,6 +99,20 @@ const clippyApi: ClippyApi = {
   // App
   getVersions: () => ipcRenderer.invoke(IpcMessages.APP_GET_VERSIONS),
   checkForUpdates: () => ipcRenderer.invoke(IpcMessages.APP_CHECK_FOR_UPDATES),
+
+  // Vision
+  visionPrompt: (requestUUID: string, messages: VisionMessage[]) =>
+    ipcRenderer.invoke(IpcMessages.VISION_PROMPT, requestUUID, messages),
+  visionAbort: (requestUUID: string) =>
+    ipcRenderer.invoke(IpcMessages.VISION_ABORT, requestUUID),
+  onVisionEvent: (callback: (event: VisionEvent) => void) => {
+    ipcRenderer.on(IpcMessages.VISION_EVENT, (_event, e: VisionEvent) =>
+      callback(e),
+    );
+  },
+  offVisionEvent: () => {
+    ipcRenderer.removeAllListeners(IpcMessages.VISION_EVENT);
+  },
 
   // Clipboard
   clipboardWrite: (data: Data) =>

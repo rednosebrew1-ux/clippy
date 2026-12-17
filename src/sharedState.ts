@@ -18,6 +18,10 @@ export interface SettingsState {
   defaultFont: DefaultFont;
   defaultFontSize: number;
   disableAutoUpdate?: boolean;
+  /** OpenAI-compatible base URL of a local vision server (Ollama, llama-server). */
+  visionServerUrl?: string;
+  /** Model name to request from the vision server. */
+  visionModel?: string;
 }
 
 export interface SharedState {
@@ -48,6 +52,8 @@ export const DEFAULT_SETTINGS: SettingsState = {
   defaultFont: "Tahoma",
   defaultFontSize: 12,
   disableAutoUpdate: false,
+  visionServerUrl: "http://localhost:11434/v1",
+  visionModel: "gemma3:4b",
 };
 
 export const EMPTY_SHARED_STATE: SharedState = {

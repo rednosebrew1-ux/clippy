@@ -11,6 +11,7 @@ It is also meant to be a reference implementation of [@electron/llm](https://git
 - Simple, familiar, and classic chat interface. Send messages to your models, get a response.
 - Batteries included: No complicated setup. Just open the app and chat away. Thanks to llama.cpp and `node-llama-cpp`, the app will automatically discover the most efficient way to run your models (Metal, CUDA, Vulkan, etc).
 - Custom models, prompts, and parameters: Load your own downloaded models and play with the settings.
+- Ask about images: attach, paste, or drag in a picture and ask a question about it. Clippy's built-in models are text-only, so image chats go to a vision model on a local OpenAI-compatible server such as [Ollama](https://ollama.com) (`ollama pull gemma3:4b`) or llama.cpp's `llama-server`. Configure the address and model under Settings > Advanced. Once a chat contains an image, the rest of that chat uses the vision model.
 - Offline, local, free: Everything runs on your computers. The only network request Clippy makes is to check for updates (which you can disable).
 
 ## Non-Features

@@ -41,6 +41,11 @@ export const IpcMessages = {
   CHAT_DELETE_ALL_CHATS: "clippy_chat_delete_all_chats",
   CHAT_NEW_CHAT: "clippy_chat_new_chat",
 
+  // Vision (image understanding via a local OpenAI-compatible server)
+  VISION_PROMPT: "clippy_vision_prompt",
+  VISION_ABORT: "clippy_vision_abort",
+  VISION_EVENT: "clippy_vision_event",
+
   // Clipboard
   CLIPBOARD_WRITE: "clippy_clipboard_write",
 };
